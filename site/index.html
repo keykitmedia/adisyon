@@ -10,7 +10,7 @@
   --tile:rgba(200,16,28,.06); --shadow:0 10px 30px rgba(29,23,20,.2);
   --paper:#fbfaf3; --ink:#22262b; --ink2:#6b6f72; --vfd-bg:#120c06; --vfd:#ffc21a;
   --c0:#f9dcd6; --c1:#fde3c6; --c2:#fdf0b8; --c3:#e6e3de; --c4:#f6d2c0; --c5:#efe6c9;
-  --s1:#c8101c; --s2:#2c6cb0; --s3:#b87a00;
+  --s1:#c8101c; --s2:#2c6cb0; --s3:#b87a00; --s4:#1c7a45;
   --f-d:"Barlow Condensed","Arial Narrow",sans-serif; --f-b:"Barlow","Helvetica Neue",Helvetica,sans-serif; --f-m:"IBM Plex Mono",ui-monospace,Menlo,monospace; --f-v:"Doto","IBM Plex Mono",monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -19,14 +19,14 @@
   --bar:#120e0b; --bar2:#2a2420; --bar-fg:#f6f0e7; --bar-mut:#b8ad9f;
   --tile:rgba(223,28,38,.07); --shadow:0 10px 30px rgba(0,0,0,.5);
   --c0:#4a1f1c; --c1:#4a2c12; --c2:#44380f; --c3:#33302c; --c4:#4b2718; --c5:#3a3318;
-  --s1:#e8352e; --s2:#4a8fd6; --s3:#bd8413; color-scheme:dark}}
+  --s1:#e8352e; --s2:#4a8fd6; --s3:#bd8413; --s4:#3fa66b; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0f0c0a; --panel:#1b1613; --panel2:#272019; --line:#3d332a; --fg:#f6f0e7; --mut:#aea294;
   --accent:#df1c26; --accent-h:#f03a3f; --on:#ffffff; --turq:#45c47f; --red:#ff6a5e; --sfr:#ffcf0d; --sfr-ink:#2a2000; --dolu:#f58c10; --dolu-ink:#241300;
   --bar:#120e0b; --bar2:#2a2420; --bar-fg:#f6f0e7; --bar-mut:#b8ad9f;
   --tile:rgba(223,28,38,.07); --shadow:0 10px 30px rgba(0,0,0,.5);
   --c0:#4a1f1c; --c1:#4a2c12; --c2:#44380f; --c3:#33302c; --c4:#4b2718; --c5:#3a3318;
-  --s1:#e8352e; --s2:#4a8fd6; --s3:#bd8413; color-scheme:dark}
+  --s1:#e8352e; --s2:#4a8fd6; --s3:#bd8413; --s4:#3fa66b; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{height:100%;overscroll-behavior:none}
 body{background:var(--bg);color:var(--fg);font:500 15px/1.35 var(--f-b);overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -188,7 +188,7 @@ a.btn{text-decoration:none;color:inherit}a.btn.pri{color:var(--on)}
 .pad button{height:56px;border-radius:7px;background:var(--panel2);border:1px solid var(--line);font:500 23px var(--f-m)}
 .pad button:hover{border-color:var(--mut)}
 .ent{font:600 26px var(--f-m);text-align:right;padding:6px 10px;background:var(--panel2);border-radius:7px;min-height:48px}
-.mth{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mth{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 .ibn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}.ibn b{font:600 15px var(--f-m);word-break:break-all}.ibn small{color:var(--mut)}
 .mth .btn{min-height:48px;font:700 19px var(--f-d);white-space:normal;line-height:1.05}
 .mth .btn.on{background:var(--sfr);border-color:var(--sfr);color:var(--sfr-ink)}
@@ -369,9 +369,9 @@ const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos',
 const AYK=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
 const GUN=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
 const dayLabel=k=>{const d=pd(k);return `${d.getDate()} ${AY[d.getMonth()]} ${d.getFullYear()}`};
-const PAY={cash:'Nakit',card:'Kredi Kartı',iban:'IBAN / Havale',meal:'Yemek Kartı',ys:'Yemeksepeti'};
+const PAY={cash:'Nakit',card:'Kredi Kartı',iban:'IBAN / Havale',online:'Online Ödeme',meal:'Yemek Kartı',ys:'Yemeksepeti'};
 /* Ödeme ekranında seçilebilenler; yemek kartı ve Yemeksepeti yalnızca eski fişlerde görünür. */
-const PAY_ON=['cash','card','iban'];
+const PAY_ON=['cash','card','iban','online'];
 const ibanTemiz=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const ibanGoster=v=>ibanTemiz(v).replace(/(.{4})/g,'$1 ').trim();
 const ibanGecerli=v=>{const t=ibanTemiz(v);if(!/^TR\d{24}$/.test(t))return false;const n=(t.slice(4)+t.slice(0,4)).replace(/[A-Z]/g,c=>c.charCodeAt(0)-55);return BigInt(n)%97n===1n};
@@ -435,7 +435,7 @@ function tStatus(o){
 const mins=o=>Math.max(0,Math.round((Date.now()-o.opened)/6e4));
 const durLabel=m=>m<60?m+' dk':Math.floor(m/60)+' sa '+m%60+' dk';
 
-function emptyRoll(){return{c:0,n:0,d:0,cash:0,card:0,iban:0,meal:0,ys:0,v:{},cost:0,g:0,gift:0,vd:0,h:Array(24).fill(0),it:{},nm:{}}}
+function emptyRoll(){return{c:0,n:0,d:0,cash:0,card:0,iban:0,online:0,meal:0,ys:0,v:{},cost:0,g:0,gift:0,vd:0,h:Array(24).fill(0),it:{},nm:{}}}
 function rollSales(list){
   const o=emptyRoll();
   for(const s of list){
@@ -452,7 +452,7 @@ function rollSales(list){
       o.nm[key]=[i.por==='kg'?i.name.replace(/\s*\([^)]*\)$/,'')+' (kilo)':i.name,i.catName||''];
     }
   }
-  ['c','d','cash','card','iban','meal','ys','cost','gift','vd'].forEach(f=>o[f]=r2(o[f]));
+  ['c','d','cash','card','iban','online','meal','ys','cost','gift','vd'].forEach(f=>o[f]=r2(o[f]));
   return o;
 }
 /* Porsiyon ve çıkarılan malzeme seçimi. Kategoride liste yoksa adı "dürüm" geçen kategoriye varsayılan liste gelir. */
@@ -509,7 +509,7 @@ function openDays(){
 }
 function merge(a,b){
   if(!b)return a;
-  ['c','n','d','cash','card','iban','meal','ys','cost','g','gift','vd'].forEach(f=>a[f]=(a[f]||0)+(b[f]||0));
+  ['c','n','d','cash','card','iban','online','meal','ys','cost','g','gift','vd'].forEach(f=>a[f]=(a[f]||0)+(b[f]||0));
   for(const[k,x]of Object.entries(b.v||{}))a.v[k]=(a.v[k]||0)+x;
   (b.h||[]).forEach((x,i)=>a.h[i]+=x);
   for(const[p,e]of Object.entries(b.it||{})){const t=a.it[p]=a.it[p]||[0,0];t[0]+=e[0];t[1]+=e[1]}
@@ -739,8 +739,8 @@ function vRapor(){
   const R=report(),c=R.cur;chartData=R;
   const vat=Object.values(c.v).reduce((a,x)=>a+x,0),gp=c.c-c.cost;
   const{p,d}=S.rep;
-  const payT=c.cash+c.card+(c.iban||0)+c.meal+c.ys||1;
-  const pays=[['cash','Nakit','--s2'],['card','Kredi Kartı','--s1'],['iban','IBAN / Havale','--s3'],['meal','Yemek Kartı','--mut'],['ys','Yemeksepeti','--fg']].filter(([k])=>PAY_ON.includes(k)||c[k]>0);
+  const payT=c.cash+c.card+(c.iban||0)+(c.online||0)+c.meal+c.ys||1;
+  const pays=[['cash','Nakit','--s2'],['card','Kredi Kartı','--s1'],['iban','IBAN / Havale','--s3'],['online','Online Ödeme','--s4'],['meal','Yemek Kartı','--mut'],['ys','Yemeksepeti','--fg']].filter(([k])=>PAY_ON.includes(k)||c[k]>0);
   const items=Object.entries(c.it).map(([id,e])=>({id,q:e[0],r:e[1],n:c.nm[id]?.[0]||S.prods[id]?.name||'Silinmiş ürün',c:c.nm[id]?.[1]||''})).sort((a,b)=>b.r-a.r);
   const catM={};items.forEach(i=>catM[i.c||'Diğer']=(catM[i.c||'Diğer']||0)+i.r);
   const catL=Object.entries(catM).sort((a,b)=>b[1]-a[1]),catMax=catL[0]?.[1]||1;
@@ -773,7 +773,7 @@ function vRapor(){
     ${p==='gun'?`<div class="pnl"><h2>Fişler</h2><div id="dayList">${dayListHtml()}</div></div>`:''}
   </div><div class="rp-c">
     <div class="pnl"><h2>Ödeme türleri</h2><div class="stk">${pays.filter(x=>c[x[0]]>0).map(x=>`<i style="flex:${c[x[0]]/payT};background:var(${x[2]})"></i>`).join('')}</div>
-      <div class="rows">${pays.map(x=>`<div><span><i class="sw" style="background:var(${x[2]})"></i>${x[1]}</span><span class="num"><b>${tl(c[x[0]])}</b> <span class="m">%${fmt0.format(c[x[0]]/payT*100)}</span></span></div>`).join('')}</div></div>
+      <div class="rows">${pays.map(x=>`<div><span><i class="sw" style="background:var(${x[2]})"></i>${x[1]}</span><span class="num"><b>${tl((c[x[0]]||0))}</b> <span class="m">%${fmt0.format((c[x[0]]||0)/payT*100)}</span></span></div>`).join('')}</div></div>
     <div class="pnl"><h2>Kategoriler</h2>${catL.map(([n,v])=>`<div class="hb"><span>${esc(n)}</span><b class="num">${tl0(v)}</b><u style="width:${Math.max(2,v/catMax*100)}%"></u></div>`).join('')||'<div class="note">Veri yok.</div>'}</div>
     <div class="pnl"><h2>KDV dökümü</h2><div class="tbl-w"><table><tr><th>Oran</th><th class="r">Matrah</th><th class="r">KDV</th></tr>${Object.entries(c.v).sort().map(([k,v])=>`<tr><td>%${k}</td><td class="r">${tl(v*100/k)}</td><td class="r">${tl(v)}</td></tr>`).join('')||'<tr><td colspan="3">Veri yok</td></tr>'}</table></div></div>
   </div></div></div>`;
@@ -1126,7 +1126,7 @@ function mZ(m){
   return`<div class="md-h"><h2>${x?'X raporu':'Z raporu'}</h2>${close}</div>
   <div class="receipt"><h3>${esc(upTR(c.name))}</h3><div class="c b">${x?'X RAPORU':'Z RAPORU No '+no}</div><div class="c">${dayLabel(k)}</div><hr>
   <div class="r"><span>Fiş adedi</span><span>${r.n}</span></div><div class="r"><span>Misafir</span><span>${r.g}</span></div><hr>
-  <div class="r"><span>Nakit</span><span>${fmt2.format(r.cash)}</span></div><div class="r"><span>Kredi kartı</span><span>${fmt2.format(r.card)}</span></div><div class="r"><span>IBAN / Havale</span><span>${fmt2.format(r.iban||0)}</span></div>${r.meal?`<div class="r"><span>Yemek kartı</span><span>${fmt2.format(r.meal)}</span></div>`:''}${r.ys?`<div class="r"><span>Yemeksepeti</span><span>${fmt2.format(r.ys)}</span></div>`:''}<hr>
+  <div class="r"><span>Nakit</span><span>${fmt2.format(r.cash)}</span></div><div class="r"><span>Kredi kartı</span><span>${fmt2.format(r.card)}</span></div><div class="r"><span>IBAN / Havale</span><span>${fmt2.format(r.iban||0)}</span></div><div class="r"><span>Online ödeme</span><span>${fmt2.format(r.online||0)}</span></div>${r.meal?`<div class="r"><span>Yemek kartı</span><span>${fmt2.format(r.meal)}</span></div>`:''}${r.ys?`<div class="r"><span>Yemeksepeti</span><span>${fmt2.format(r.ys)}</span></div>`:''}<hr>
   ${vat.map(([p,v])=>`<div class="r"><span>Matrah %${p}</span><span>${fmt2.format(v*100/p)}</span></div><div class="r"><span>KDV %${p}</span><span>${fmt2.format(v)}</span></div>`).join('')}<hr>
   <div class="r"><span>İskonto</span><span>${fmt2.format(r.d)}</span></div><div class="r"><span>İkram</span><span>${fmt2.format(r.gift)}</span></div><div class="r"><span>İptal</span><span>${fmt2.format(r.vd)}</span></div><hr>
   ${SUBELER().map(([id,ad])=>`<div class="r"><span>${esc(ad)}</span><span>${fmt2.format(dayRoll(k,id)?.c||0)}</span></div>`).join('')}
