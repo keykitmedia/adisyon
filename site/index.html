@@ -491,22 +491,21 @@ const subeOf=x=>String(x?.sube||'1');
 const aktifSube=()=>S.sube==='2'?'2':'1';
 const orderSube=o=>S.tables[o?.table]?subeOf(S.tables[o.table]):subeOf(o);
 const MASA_RENK=[['','Renksiz'],['#2c6cb0','Mavi'],['#1c7a45','Yeşil'],['#7a4aa0','Mor'],['#d6418f','Pembe'],['#0b8f8c','Turkuaz'],['#8a5a2b','Kahverengi'],['#5e6670','Gri']];
-const salesOf=k=>Object.values(S.sales).filter(s=>s.day===k);
-const isClosed=k=>{const[y,m,d]=k.split('-');return!!S.stats[y+'-'+m]?.days?.[d]?.closed};
+let gunFis=null; // rapor hesaplanırken fişler güne göre bir kez ayrılır
+const salesOf=k=>gunFis?gunFis[k]||[]:Object.values(S.sales).filter(s=>s.day===k);
+/* Günün cirosu iki yolla kalıcı olur: Z raporu (closed) ya da eski fişler silinmeden önce yazılan özet (oz). */
+const gunKaydi=k=>{const[y,m,d]=k.split('-');return S.stats[y+'-'+m]?.days?.[d]};
+const isClosed=k=>{const g=gunKaydi(k);return!!(g?.closed||g?.oz)};
 function dayRoll(k,sube='tum'){
   const[y,m,d]=k.split('-'),doc=S.stats[y+'-'+m],st=doc?.days?.[d],nm=doc?.nm||{};
   // Kapanmış gün: şube ayrımı Z raporuna yazılmıştır; ayrımı olmayan eski günler 1. şubeye aittir.
   const kayit=()=>{if(!st)return null;if(sube==='tum')return{...st,nm};if(st.sb)return st.sb[sube]?{...st.sb[sube],nm}:null;return sube==='1'?{...st,nm}:null};
-  if(st?.closed)return kayit();
+  if(st?.closed||st?.oz)return kayit();
   const all=salesOf(k);
   if(all.length){const l=sube==='tum'?all:all.filter(s=>subeOf(s)===sube);return l.length?rollSales(l):null}
   return kayit();
 }
 function bizDay(){let k=dk();while(isClosed(k))k=addDays(k,1);return k}
-function openDays(){
-  const days=[...new Set(Object.values(S.sales).map(s=>s.day))].filter(k=>!isClosed(k)&&k<dk()).sort();
-  return days;
-}
 function merge(a,b){
   if(!b)return a;
   ['c','n','d','cash','card','iban','online','meal','ys','cost','g','gift','vd'].forEach(f=>a[f]=(a[f]||0)+(b[f]||0));
@@ -710,6 +709,10 @@ async function flush(id){
 
 /* ---- raporlar ---- */
 function report(){
+  gunFis={};for(const s of Object.values(S.sales))(gunFis[s.day]=gunFis[s.day]||[]).push(s);
+  try{return raporHesapla()}finally{gunFis=null}
+}
+function raporHesapla(){
   const{p,d}=S.rep,base=pd(d),y=base.getFullYear(),m=base.getMonth(),today=dk();
   const sb=S.rep.sube||'tum',sum=keys=>keys.reduce((a,k)=>merge(a,dayRoll(k,sb)),emptyRoll());
   const monthKeys=(yy,mm)=>Array.from({length:new Date(yy,mm+1,0).getDate()},(_,i)=>dk(new Date(yy,mm,i+1)));
@@ -744,16 +747,14 @@ function vRapor(){
   const items=Object.entries(c.it).map(([id,e])=>({id,q:e[0],r:e[1],n:c.nm[id]?.[0]||S.prods[id]?.name||'Silinmiş ürün',c:c.nm[id]?.[1]||''})).sort((a,b)=>b.r-a.r);
   const catM={};items.forEach(i=>catM[i.c||'Diğer']=(catM[i.c||'Diğer']||0)+i.r);
   const catL=Object.entries(catM).sort((a,b)=>b[1]-a[1]),catMax=catL[0]?.[1]||1;
-  const od=openDays();
   const closed=isClosed(d);
   return`<div class="scroll" data-k="rp">
-  ${od.length?`<div class="alert"><span>Z raporu alınmamış gün: ${od.map(dayLabel).join(', ')}</span><button class="btn sm" data-a="goDay" data-k2="${od[0]}">Güne Git</button></div>`:''}
   <div class="rp-h"><h1>${esc(R.title)}</h1>
     <div class="seg"><button data-a="per" data-v="gun" class="${p==='gun'?'on':''}">Günlük</button><button data-a="per" data-v="ay" class="${p==='ay'?'on':''}">Aylık</button><button data-a="per" data-v="yil" class="${p==='yil'?'on':''}">Yıllık</button></div>
     <div class="dn"><button class="btn" data-a="shift" data-n="-1" aria-label="Önceki">‹</button><button class="btn" data-a="shift" data-n="0">Bugün</button><button class="btn" data-a="shift" data-n="1" aria-label="Sonraki">›</button></div>
     <div class="seg">${[['tum','Tümü'],...SUBELER()].map(([id,ad])=>`<button data-a="repSube" data-v="${id}" class="${(S.rep.sube||'tum')===id?'on':''}">${esc(ad)}</button>`).join('')}</div>
     <button class="btn" data-a="csv">CSV İndir</button>
-    ${p==='gun'?`<button class="btn" data-a="zM" data-x="1">X Raporu</button><button class="btn pri" data-a="zM" ${closed?'disabled':''}>${closed?'Z Alındı':'Z Raporu Al'}</button>`:''}
+    ${p==='gun'?`<button class="btn" data-a="zM" data-x="1">X Raporu</button><button class="btn pri" data-a="zM" ${closed?'disabled':''}>${closed?(gunKaydi(d).closed?'Z Alındı':'Gün Arşivlendi'):'Z Raporu Al'}</button>`:''}
   </div>
   <div class="kp">
     <div class="first"><div class="lab">Ciro</div><div class="v num">${tl(c.c)}</div>${delta(R.curV,R.prevV,R.prevLbl)}</div>
@@ -790,7 +791,6 @@ function afterRapor(){
   drawChart();
   if(S.rep.p==='gun'&&S.dayListKey!==S.rep.d&&!salesOf(S.rep.d).length){
     const k=S.rep.d;S.dayListKey=k;S.dayList=null;
-    // Canlı dinleyici son 10 günü getirir; daha eski günün fişleri gelince ciro kutuları da yeniden hesaplanır.
     D.where('sales','day','==',k).then(l=>{S.dayList=l;S.sales=Object.assign(S.sales,Object.fromEntries(l.map(s=>[s.id,s])));if(l.length&&S.rep.d===k)render();else{const e=$('#dayList');if(e)e.innerHTML=dayListHtml()}}).catch(()=>{});
   }
 }
@@ -871,7 +871,7 @@ function vYonetim(){
     <div class="pnl"><h2>Yedek al</h2><p>Ürünler, masalar, ayarlar ve ciro özetleri tek bir JSON dosyasına yazılır.</p><button class="btn" data-a="backup">Yedek İndir</button></div>
     <div class="pnl"><h2>Yedekten geri yükle</h2><p>Kasanın yedek dosyasını veya <span class="mono">Cini Kasa Yedek</span> klasöründeki günlük yedeği seçin. Aynı kayıtların üzerine yazılır, diğerleri kalır.</p><label class="btn">Yedek Dosyası Seç<input type="file" accept=".json,application/json" data-c="restore" hidden></label></div>
     <div class="pnl"><h2>Raporları sıfırla</h2><p>Tüm fişler, günlük, aylık ve yıllık ciro ile Z raporu numarası silinir. Ürünler, masalar, ayarlar ve açık adisyonlar kalır. Bu işlem geri alınamaz; önce yedek indirmeniz önerilir.</p><button class="btn dan${S.arm==='rapor'?' arm':''}" data-a="raporSifirla">${S.arm==='rapor'?'Evet, tüm raporları sil':'Raporları Sıfırla'}</button></div>
-    <div class="pnl"><h2>Eski fişleri temizle</h2><p>90 günden eski fiş ayrıntıları silinir. Ciro toplamları kalır. Z raporu alınınca bu işlem otomatik yapılır.</p><button class="btn" data-a="prune">Şimdi Temizle</button></div>
+    <div class="pnl"><h2>Eski fişleri temizle</h2><p>90 günden eski fiş ayrıntıları silinir. Ciro toplamları kalır; Z raporu alınmamış günlerin cirosu da önce kaydedilir. Bu işlem kendiliğinden de yapılır.</p><button class="btn" data-a="prune">Şimdi Temizle</button></div>
     ${c.demo?`<div class="pnl"><h2>Örnek verileri sil</h2><p>Örnek satışlar, açık örnek adisyonlar ve geçmiş ciro silinir. Ürünler, masalar ve ayarlar kalır. Bu işlem geri alınamaz.</p><button class="btn dan${S.arm==='demo'?' arm':''}" data-a="demoDel">${S.arm==='demo'?'Evet, kalıcı olarak sil':'Örnek Verileri Sil'}</button></div>`:''}
     <div class="pnl"><h2>Veriler nerede?</h2><p>${S.local?'Şu an veriler yalnızca bu tarayıcıda duruyor. Yedek almayı unutmayın.':'Veriler paylaşımlı veritabanında. Bu sayfayı açan yetkili cihazlar aynı masaları canlı görür.'}</p></div></div>`;
   return`<div class="scroll" data-k="yn"><div class="ad-h"><h1>Yönetim</h1><div class="seg">${tabs.map(([k,l])=>`<button data-a="admTab" data-v="${k}" class="${t===k?'on':''}">${l}</button>`).join('')}</div></div>${b}</div>`;
@@ -1145,8 +1145,29 @@ const download=async(name,data)=>{
   if(!dl){toast('Bu görünümde dosya indirilemiyor.',1);return}
   try{await dl.save({filename:name,data});toast('Dosya hazır')}catch(e){if(e.code!=='declined')toast('Dosya kaydedilemedi.',1)}
 };
-function pruneOld(){
-  return D.where('sales','day','<',addDays(dk(),-90)).then(async l=>{for(const s of l.slice(0,200)){await D.del('sales',s.id);delete S.sales[s.id]}return l.length});
+function gunOzeti(all){
+  const{nm,...r}=rollSales(all);if(all.length&&all.every(s=>s.demo))r.demo=1;
+  r.sb={};for(const[id]of SUBELER()){const l=all.filter(s=>subeOf(s)===id);if(l.length){const{nm:_,...x}=rollSales(l);r.sb[id]=x}}
+  return{r,nm};
+}
+/* 90 günden eski fişler silinir. Z'si alınmamış günlerin özeti önce kaydedilir; kayıt başarısızsa hiçbir fiş silinmez. */
+let eskiIs=null;
+const pruneOld=()=>eskiIs=eskiIs||eskiTemizle().finally(()=>{eskiIs=null});
+async function eskiTemizle(){
+  const gun={},aylar={};
+  for(const s of await D.where('sales','day','<',addDays(dk(),-90)))(gun[s.day]=gun[s.day]||[]).push(s);
+  for(const k of Object.keys(gun))if(!isClosed(k)){
+    const[y,m,d]=k.split('-'),id=y+'-'+m,doc=aylar[id]||S.stats[id]||{days:{},nm:{}},{r,nm}=gunOzeti(gun[k]);
+    r.oz=Date.now();aylar[id]={...doc,days:{...doc.days,[d]:r},nm:{...doc.nm,...nm}};
+  }
+  for(const[id,doc]of Object.entries(aylar)){await D.set('stats',id,doc);S.stats={...S.stats,[id]:doc}}
+  let n=0;
+  for(const k of Object.keys(gun).sort()){
+    if(n>=200)break;
+    if(!isClosed(k))continue;
+    for(const s of gun[k]){await D.del('sales',s.id);delete S.sales[s.id];n++}
+  }
+  return n;
 }
 /* Kasa yedeği veya sunucunun veri dosyası kabul edilir; kayıtlar tek tek yazılır. */
 async function geriYukle(file){
@@ -1283,8 +1304,7 @@ const A={
   async zDo(){
     if(S.arm!=='z'){S.arm='z';paintM();return}
     const k=S.rep.d,no=(S.cfg.zNo||0)+1,all=await D.where('sales','day','==',k).catch(()=>salesOf(k));
-    const{nm,...r}=rollSales(all);r.closed=Date.now();r.z=no;if(all.length&&all.every(s=>s.demo))r.demo=1;
-    r.sb={};for(const[id]of SUBELER()){const l=all.filter(s=>subeOf(s)===id);if(l.length){const{nm:_,...x}=rollSales(l);r.sb[id]=x}}
+    const{r,nm}=gunOzeti(all);r.closed=Date.now();r.z=no;
     const[y,m,d]=k.split('-'),id=y+'-'+m,doc=S.stats[id]||{days:{},nm:{}};
     const nx={...doc,days:{...doc.days,[d]:r},nm:{...doc.nm,...nm}};
     S.stats[id]=nx;await D.set('stats',id,nx);await saveCfg({zNo:no});
@@ -1347,7 +1367,7 @@ const A={
     await saveCfg({zNo:0}).catch(()=>{hata++});
     render();toast(hata?`Raporlar silindi, ${hata} kayıt silinemedi.`:'Raporlar sıfırlandı',!!hata);
   },
-  async prune(){const n=await pruneOld();toast(n?`${Math.min(n,200)} eski fiş silindi`:'Silinecek eski fiş yok')},
+  async prune(){const n=await pruneOld();toast(n?`${n} eski fiş silindi, ciroları kayıtlı`:'Silinecek eski fiş yok')},
   async demoDel(){
     if(S.arm!=='demo'){S.arm='demo';render();return}
     S.arm=null;toast('Örnek veriler siliniyor');
@@ -1511,7 +1531,10 @@ async function boot(){
   D.listen('orders',l=>{lastO=l;applyOrders();ready()});
   let first=true;
   D.listen('stats',l=>{S.stats=keyed(l);ready();if(first){first=false;
-    D.listen('sales',s=>{const keep=Object.values(S.sales).filter(x=>!s.find(y=>y.id===x.id)&&x.day<addDays(dk(),-10));S.sales={...keyed(keep),...keyed(s)};render(true)},['day','>=',addDays(dk(),-10)]);
+    // Z raporu alınmamış günlerin cirosu fişlerden hesaplanır; bu yüzden yalnız son günler değil bütün fişler dinlenir.
+    D.listen('sales',s=>{S.sales=keyed(s);render(true)});
+    const temizle=()=>pruneOld().catch(()=>{});
+    setTimeout(temizle,3e4+Math.random()*6e4);setInterval(temizle,6*36e5);
   }});
 }
 boot();
