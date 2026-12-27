@@ -958,10 +958,16 @@ h3{margin:0 0 1mm;font-size:${yazi+3}px;text-align:center}.c{text-align:center}.
 hr{border:0;border-top:1px dashed #000;margin:1.2mm 0}.b{font-weight:800;font-size:${yazi+2.5}px}
 </style></head><body>${ic}</body></html>`;
 }
+/* Aynı fiş 5 saniye içinde ikinci kez gönderilmez; saat farkı aynı fişi farklı saydırmaz. */
+let sonFis={k:'',t:0};
 async function fisYazdir(ic){
+  const k=String(ic).replace(/\d{1,2}:\d{2}(:\d{2})?/g,''),simdi=Date.now();
+  if(k===sonFis.k&&Math.abs(simdi-sonFis.t)<5000){toast('Bu fiş az önce gönderildi. Bir kopya daha için birkaç saniye bekleyin.',1);return}
+  sonFis={k,t:simdi};
   const o=fisOlcu(),html=fisBelge(ic,o);
   if(window.kasaApp){
     const r=await kasaApp.yazdir({html,mm:o.en,boy:o.boy,yazici:S.cfg.fisY||''});
+    if(!r.ok)sonFis={k:'',t:0};
     if(!r.ok)toast(r.hata||'Fiş yazdırılamadı. Yazıcıyı kontrol edin.',1);else toast('Fiş yazıcıya gönderildi');
     return;
   }
@@ -1452,6 +1458,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.pr,td'))e.target.style.visibility='hidden'},true);
 document.addEventListener('focusout',()=>{if(pendingR){pendingR=false;setTimeout(()=>render(),0)}});
 document.addEventListener('keydown',e=>{
+  // Basılı kalan Enter seçili düğmeye art arda basmasın (aynı fiş durmadan yazdırılabiliyordu).
+  if(e.repeat&&e.key==='Enter'&&e.target.closest?.('button,a,summary')){e.preventDefault();return}
   if(e.key==='Escape'&&S.modal){S.arm=null;closeM()}
   if(e.key==='/'&&S.view==='adisyon'&&!e.target.matches('input,textarea')){e.preventDefault();$('#q')?.focus()}
 });
