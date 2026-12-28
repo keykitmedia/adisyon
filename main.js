@@ -3,7 +3,7 @@
 const { app, BaseWindow, BrowserWindow, WebContentsView, ipcMain, Menu } = require('electron');
 const fs = require('fs'), path = require('path');
 
-const KASA = process.env.KASA_URL || 'https://adisyon-omega.vercel.app';
+const KASA = process.env.KASA_URL || 'https://adisyon-theta.vercel.app';
 const PANELLER = {
   ys: { ad: 'Yemeksepeti', url: process.env.YS_URL || 'https://partner-app.yemeksepeti.com/live-orders', kok: 'https://partner-app.yemeksepeti.com/' },
   ty: { ad: 'Trendyol', url: process.env.TY_URL || 'https://partner.tgoyemek.com/auth/login?redirect=%2F', kok: 'https://partner.tgoyemek.com/' }
