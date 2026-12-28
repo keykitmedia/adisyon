@@ -1,7 +1,7 @@
 {
   "name": "cini-kasa-uygulama",
   "productName": "Cini Kasa",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
-    "electron": "^33.4.11"
+    "electron": "45.8.2"
   },
   "dependencies": {
     "pg": "^8.13.1"

@@ -88,7 +88,7 @@ function hataSayfasi(wc, adres) {
   wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
 }
 
-// Fişi görünmez pencerede hazırlar, içeriğin yüksekliği kadar rulo kağıda doğrudan yazdırır.
+// Fişi görünmez pencerede hazırlar, doğrudan yazıcıya gönderir.
 async function fisYazdir({ html, mm, boy, yazici }) {
   const w = new BrowserWindow({ show: false, width: Math.round(mm * 3.78), height: 600, webPreferences: { sandbox: true } });
   try {
@@ -99,8 +99,10 @@ async function fisYazdir({ html, mm, boy, yazici }) {
     const yazicilar = await w.webContents.getPrintersAsync();
     if (!yazicilar.length) return { ok: false, hata: 'Bu bilgisayarda tanımlı yazıcı yok. Önce fiş yazıcısını işletim sisteminin yazıcı ayarlarından ekleyin.' };
     if (yazici && !yazicilar.some(y => y.name === yazici)) return { ok: false, hata: 'Seçili yazıcı bulunamadı. Yönetim > Fiş bölümünden yeniden seçin.' };
+    // Windows fiş sürücüleri özel ölçüyü düzgün işlemeyip fişi kısa kesebiliyor; tarayıcı gibi sürücüde seçili kağıt kullanılır.
+    const kagit = process.platform === 'win32' ? { usePrinterDefaultPageSize: true } : { pageSize };
     return await new Promise(bitti => w.webContents.print(
-      { silent: true, deviceName: yazici || undefined, printBackground: true, margins: { marginType: 'none' }, pageSize },
+      { silent: true, deviceName: yazici || undefined, printBackground: true, margins: { marginType: 'none' }, ...kagit },
       (ok, hata) => bitti({ ok, hata: ok ? '' : 'Fiş yazdırılamadı: ' + hata })));
   } catch (e) { return { ok: false, hata: 'Fiş yazdırılamadı: ' + e.message }; }
   finally { w.destroy(); }
